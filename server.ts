@@ -16,7 +16,6 @@ const app = next({ dev: !prod });
 const handle = app.getRequestHandler();
 
 declare global {
-  // eslint-disable-next-line no-var
   var __io: SocketIOServer | undefined;
 }
 
