@@ -4,6 +4,7 @@ import { api } from '@/lib/client-api';
 import { useProject } from './project-shell';
 import { Avatar, ErrorBanner, Field, Modal, Spinner } from './ui';
 import { formatDateTime } from '@/lib/format';
+import { fromDateInputValue, toDateInputValue } from '@/lib/dates';
 import type { TaskDto } from './board';
 
 interface CommentDto { id: string; text: string; author?: { id: string; name: string }; createdAt: string }
@@ -43,7 +44,7 @@ export function TaskModal({ projectId, taskId, onClose, onChanged, onDeleted, on
         if (!t || cancelled) return;
         setTask(t);
         setTitle(t.title); setDescription(t.description); setPriority(t.priority); setStatus(t.status);
-        setAssigneeId(t.assigneeId ?? ''); setDueDate(t.dueDate ? t.dueDate.slice(0, 10) : '');
+        setAssigneeId(t.assigneeId ?? ''); setDueDate(toDateInputValue(t.dueDate));
         const [cs, as] = await Promise.all([
           api<CommentDto[]>(`/api/projects/${projectId}/tasks/${taskId}/comments`),
           api<ActivityDto[]>(`/api/projects/${projectId}/activities?taskId=${taskId}`),
@@ -68,7 +69,7 @@ export function TaskModal({ projectId, taskId, onClose, onChanged, onDeleted, on
         priority,
         status,
         assigneeId: assigneeId || null,
-        dueDate: dueDate ? new Date(`${dueDate}T17:00:00`).toISOString() : null,
+        dueDate: fromDateInputValue(dueDate),
       };
       if (creating) {
         const t = await api<TaskDto>(`/api/projects/${projectId}/tasks`, { method: 'POST', body });
