@@ -51,7 +51,7 @@ mobile layout, and side-by-side live updates between two independent sessions.
 | Real-time | Socket.IO (custom Node server) | Reliable rooms + membership-checked joins |
 | Drag and drop | dnd-kit | Accessible, touch-friendly, React-native |
 | Charts | Recharts | Simple React chart components |
-| Tests | Vitest (28 tests) | Services tested against a real isolated SQLite DB |
+| Tests | Vitest (37 tests) | Services tested against a real isolated SQLite DB |
 
 ## Architecture
 
@@ -157,11 +157,16 @@ and try the collaboration scenario below.
 npm test
 ```
 
-28 tests cover: password hashing and login errors, session token integrity,
+37 tests cover: password hashing and login errors, session token integrity,
 project membership and role enforcement (including the outsider-sees-404 rule),
-task validation, assignment rules, drag-and-drop persistence and ordering, task
-deletion permissions, comment/activity recording, and dashboard calculations.
+member removal and its task-unassignment side effect, project listing counts and
+the cross-project overview, task validation, assignment rules, drag-and-drop
+persistence and ordering, task deletion permissions, comment/activity recording,
+due-date round trips in the user's own timezone, and dashboard calculations.
 Tests run against a separate `prisma/test.db` created and reset automatically.
+
+CI (`.github/workflows/ci.yml`) runs lint, the test suite and a production
+build on every push to `main` and on pull requests.
 
 ## Demo scenario (matches the evaluation workflow)
 
@@ -192,7 +197,7 @@ Tests run against a separate `prisma/test.db` created and reset automatically.
 - In-app notifications and @mentions in comments.
 - Subtasks, labels, file attachments, project invitations by link.
 - AI-assisted task drafting from natural language.
-- Docker packaging and CI.
+- Docker packaging.
 
 ## Engineering notes (challenges and decisions)
 
