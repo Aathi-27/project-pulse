@@ -63,7 +63,7 @@ export async function createTask(projectId: string, userId: string, input: unkno
 
 function describeChanges(
   before: TaskWithUsers,
-  data: { title?: string; status?: string; priority?: string; assigneeId?: string | null; dueDate?: string | null },
+  data: { title?: string; description?: string; status?: string; priority?: string; assigneeId?: string | null; dueDate?: string | null },
   assigneeName?: string | null,
 ): string[] {
   const changes: string[] = [];
@@ -77,9 +77,16 @@ function describeChanges(
   if (data.assigneeId !== undefined && data.assigneeId !== before.assigneeId) {
     changes.push(data.assigneeId ? `assigned it to ${assigneeName ?? 'a member'}` : 'unassigned it');
   }
+  if (data.description !== undefined && data.description !== before.description) {
+    changes.push('updated the description');
+  }
   if (data.dueDate !== undefined) {
-    const beforeDate = before.dueDate ? before.dueDate.toISOString() : null;
-    if (data.dueDate !== beforeDate) changes.push(data.dueDate ? 'set the due date' : 'cleared the due date');
+    // Compare instants, not ISO strings: the same moment can arrive written
+    // differently ("...T11:30:00Z" vs "...T11:30:00.000Z") and must not be
+    // reported as a change.
+    const beforeTime = before.dueDate ? before.dueDate.getTime() : null;
+    const nextTime = data.dueDate ? new Date(data.dueDate).getTime() : null;
+    if (nextTime !== beforeTime) changes.push(data.dueDate ? 'set the due date' : 'cleared the due date');
   }
   return changes;
 }
