@@ -58,8 +58,16 @@ export async function getProject(projectId: string, userId: string) {
 export async function updateProject(projectId: string, userId: string, input: unknown) {
   await requireOwner(projectId, userId);
   const data = projectUpdateSchema.parse(input);
+  const before = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
+  const changes: string[] = [];
+  if (data.name !== undefined && data.name !== before.name) changes.push(`renamed it to "${data.name}"`);
+  if (data.description !== undefined && data.description !== before.description) {
+    changes.push('updated the description');
+  }
+  // Saving the dialog without edits must not fill the activity feed.
+  if (changes.length === 0) return before;
   const project = await prisma.project.update({ where: { id: projectId }, data });
-  await recordActivity(projectId, userId, 'PROJECT_UPDATED', `Updated project details`, null);
+  await recordActivity(projectId, userId, 'PROJECT_UPDATED', `Updated the project: ${changes.join(', ')}`, null);
   return project;
 }
 
