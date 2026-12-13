@@ -51,7 +51,7 @@ mobile layout, and side-by-side live updates between two independent sessions.
 | Real-time | Socket.IO (custom Node server) | Reliable rooms + membership-checked joins |
 | Drag and drop | dnd-kit | Accessible, touch-friendly, React-native |
 | Charts | Recharts | Simple React chart components |
-| Tests | Vitest (46 tests) | Services and route handlers tested against a real isolated SQLite DB |
+| Tests | Vitest | Services and route handlers tested against a real isolated SQLite DB |
 
 ## Architecture
 
@@ -157,7 +157,7 @@ and try the collaboration scenario below.
 npm test
 ```
 
-46 tests cover: password hashing and login errors, session token integrity,
+The suite covers: password hashing and login errors, session token integrity,
 project membership and role enforcement (including the outsider-sees-404 rule),
 member removal and its task-unassignment side effect, project listing counts and
 the cross-project overview, task validation, assignment rules, drag-and-drop
@@ -165,7 +165,10 @@ persistence and ordering, task deletion permissions, comment/activity recording,
 due-date round trips in the user's own timezone, and dashboard calculations.
 The route handlers are tested through the HTTP layer as well: 401 for a missing
 or tampered session, 400 with the validation message, 403 for owner-only
-actions, the login cookie, and no password hash in any response.
+actions, the login cookie, and no password hash in any response. The activity
+feed has its own tests: a description edit is recorded, a save that changed
+nothing records nothing, and the same due date written two ways is not
+reported as a change.
 Tests run against a separate `prisma/test.db` created and reset automatically.
 
 CI (`.github/workflows/ci.yml`) runs lint, the test suite and a production
