@@ -107,6 +107,13 @@ export async function updateTask(projectId: string, taskId: string, userId: stri
     assigneeName = u?.name ?? null;
   }
 
+  // A status change from the task dialog sends no position, so the card would
+  // keep its old position and land at an arbitrary spot in the new column
+  // (or tie with an existing card). Put it at the end of the column instead.
+  const changingColumn = data.status !== undefined && data.status !== before.status;
+  const position = data.position
+    ?? (changingColumn ? await nextPosition(projectId, data.status as TaskStatus) : undefined);
+
   const task = await prisma.task.update({
     where: { id: taskId },
     data: {
@@ -116,7 +123,7 @@ export async function updateTask(projectId: string, taskId: string, userId: stri
       ...(data.priority !== undefined ? { priority: data.priority } : {}),
       ...(data.assigneeId !== undefined ? { assigneeId: data.assigneeId } : {}),
       ...(data.dueDate !== undefined ? { dueDate: data.dueDate ? new Date(data.dueDate) : null } : {}),
-      ...(data.position !== undefined ? { position: data.position } : {}),
+      ...(position !== undefined ? { position } : {}),
     },
     include: taskInclude,
   });
