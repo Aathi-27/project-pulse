@@ -71,6 +71,9 @@ model Task {
   updatedAt   DateTime  @updatedAt
 
   comments Comment[]
+
+  // Board and dashboard queries filter by project and order within a column.
+  @@index([projectId, status, position])
 }
 
 model Comment {
@@ -93,4 +96,7 @@ model Activity {
   type      String // TASK_CREATED | TASK_UPDATED | TASK_MOVED | TASK_DELETED | COMMENT_ADDED | MEMBER_ADDED | MEMBER_REMOVED | PROJECT_UPDATED
   detail    String   @default("")
   createdAt DateTime @default(now())
+
+  // The activity feed reads one project newest-first.
+  @@index([projectId, createdAt])
 }
