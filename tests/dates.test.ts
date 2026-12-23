@@ -33,6 +33,18 @@ describe('due-date conversion', () => {
     expect(d.getFullYear()).toBe(2026);
   });
 
+  it('rejects a day that does not exist instead of rolling it forward', () => {
+    // new Date('2026-02-30T17:00:00') is March 2 and '2027-02-29' is March 1,
+    // so these would have stored a due date a day or two off the one chosen.
+    expect(fromDateInputValue('2026-02-30')).toBeNull();
+    expect(fromDateInputValue('2026-04-31')).toBeNull();
+    expect(fromDateInputValue('2027-02-29')).toBeNull();
+    expect(fromDateInputValue('2026-13-01')).toBeNull();
+    expect(fromDateInputValue('2026-00-10')).toBeNull();
+    // A real leap day is still a valid due date.
+    expect(toDateInputValue(fromDateInputValue('2028-02-29'))).toBe('2028-02-29');
+  });
+
   it('treats a cleared or malformed date as no due date', () => {
     expect(fromDateInputValue('')).toBeNull();
     expect(fromDateInputValue(null)).toBeNull();
