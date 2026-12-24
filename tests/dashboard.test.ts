@@ -49,4 +49,21 @@ describe('dashboard calculations', () => {
     expect(alice).toMatchObject({ assigned: 2, done: 1 });
     expect(bob).toMatchObject({ assigned: 1, done: 0 });
   });
+
+  it('counts a task due today as overdue only after the day ends', () => {
+    const due = new Date(2026, 11, 24, 17, 0);
+    const sameEvening = computeStats(
+      [{ status: 'TODO', priority: 'LOW', dueDate: due, assigneeId: null }],
+      members,
+      new Date(2026, 11, 24, 19, 0),
+    );
+    expect(sameEvening.overdue).toBe(0);
+
+    const nextMorning = computeStats(
+      [{ status: 'TODO', priority: 'LOW', dueDate: due, assigneeId: null }],
+      members,
+      new Date(2026, 11, 25, 9, 0),
+    );
+    expect(nextMorning.overdue).toBe(1);
+  });
 });

@@ -1,5 +1,6 @@
 import { prisma } from '../db';
 import { requireMembership } from '../permissions';
+import { isDueDatePast } from '../format';
 
 export interface DashboardStats {
   totalTasks: number;
@@ -23,7 +24,7 @@ export function computeStats(
   for (const t of tasks) {
     if (t.status in byStatus) byStatus[t.status as keyof typeof byStatus] += 1;
     if (t.priority in byPriority) byPriority[t.priority as keyof typeof byPriority] += 1;
-    if (t.dueDate && t.dueDate < now && t.status !== 'DONE') overdue += 1;
+    if (isDueDatePast(t.dueDate, t.status, now)) overdue += 1;
   }
   const completed = byStatus.DONE;
   const total = tasks.length;
@@ -91,7 +92,7 @@ export async function getUserOverview(userId: string): Promise<UserOverview> {
   let overdue = 0;
   for (const t of tasks) {
     if (t.status in byStatus) byStatus[t.status as keyof typeof byStatus] += 1;
-    if (t.dueDate && t.dueDate < now && t.status !== 'DONE') overdue += 1;
+    if (isDueDatePast(t.dueDate, t.status, now)) overdue += 1;
   }
   const total = tasks.length;
   return {
