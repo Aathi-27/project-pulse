@@ -31,4 +31,24 @@ describe('authentication', () => {
     await expect(verifyLogin({ email: 'ghost@example.com', password: 'password123' }))
       .rejects.toMatchObject({ status: 401, message: 'Invalid email or password.' });
   });
+
+  it('spends the same password-hashing work when the email is unknown', async () => {
+    await registerUser({ name: 'Alice', email: 'alice@example.com', password: 'password123' });
+
+    const startKnown = performance.now();
+    await expect(verifyLogin({ email: 'alice@example.com', password: 'wrong-pass' }))
+      .rejects.toMatchObject({ status: 401 });
+    const knownMs = performance.now() - startKnown;
+
+    const startUnknown = performance.now();
+    await expect(verifyLogin({ email: 'ghost@example.com', password: 'password123' }))
+      .rejects.toMatchObject({ status: 401 });
+    const unknownMs = performance.now() - startUnknown;
+
+    // A bcrypt comparison at cost 10 never finishes in under 20ms, so an early
+    // return for an unregistered address shows up as a near-zero duration here.
+    // The upper bound is loose: it only has to hold on a slow CI machine.
+    expect(unknownMs).toBeGreaterThan(20);
+    expect(unknownMs).toBeLessThan(knownMs * 4 + 200);
+  });
 });
