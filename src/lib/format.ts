@@ -1,6 +1,13 @@
-export function formatDateTime(iso: string): string {
+/** Short timestamp for activity and comments. The year is only shown when it is
+ *  not the current one: the feed keeps a year of history, and "4 Jan 09:12" from
+ *  last year read as this year's date. */
+export function formatDateTime(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
-  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (Number.isNaN(d.getTime())) return '';
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return d.toLocaleString(undefined, sameYear
+    ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+    : { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function formatDate(iso: string): string {
