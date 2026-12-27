@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import { api } from '@/lib/client-api';
 import { useProjectSocket } from '@/lib/use-socket';
+import { affectsDashboard } from '@/lib/events';
 import { ErrorBanner, Spinner, EmptyState } from './ui';
 
 interface Stats {
@@ -29,7 +30,7 @@ export function Dashboard({ projectId }: { projectId: string }) {
 
   // Live: any task change refreshes the numbers without a page reload.
   const onSocketEvent = useCallback((event: string) => {
-    if (event.startsWith('task:')) load();
+    if (affectsDashboard(event)) load();
   }, [load]);
   useProjectSocket(projectId, onSocketEvent);
 
