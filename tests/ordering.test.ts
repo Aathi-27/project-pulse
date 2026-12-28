@@ -55,4 +55,26 @@ describe('column ordering', () => {
     const edited = await updateTask(project.id, task.id, alice.id, { title: 'Renamed', priority: 'HIGH' });
     expect(edited.position).toBe(task.position);
   });
+
+  it('renumbers a column instead of letting two cards share a position', async () => {
+    // The board sends a midpoint computed from the last state the client saw, so
+    // a stale tab can send a position another card already holds. Two cards
+    // sharing a position have no defined order and can swap between loads.
+    const first = await createTask(project.id, alice.id, { title: 'First' });
+    await createTask(project.id, alice.id, { title: 'Second' });
+    const third = await createTask(project.id, alice.id, { title: 'Third' });
+
+    const moved = await updateTask(project.id, third.id, alice.id, { position: first.position });
+    expect(moved.position).not.toBe(first.position);
+
+    const column = (await listTasks(project.id, alice.id)).filter((t) => t.status === 'TODO');
+    const positions = column.map((t) => t.position);
+    expect(new Set(positions).size).toBe(column.length);
+    // It kept the place the requested position pointed at: after First.
+    expect(column.map((t) => t.title)).toEqual(['First', 'Third', 'Second']);
+
+    // Renumbering is stable: reading the column again gives the same order.
+    const again = (await listTasks(project.id, alice.id)).filter((t) => t.status === 'TODO');
+    expect(again.map((t) => t.id)).toEqual(column.map((t) => t.id));
+  });
 });

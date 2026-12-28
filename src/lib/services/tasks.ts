@@ -21,6 +21,36 @@ async function nextPosition(projectId: string, status: TaskStatus): Promise<numb
   return (last?.position ?? 0) + 1024;
 }
 
+
+/** Positions must stay unique inside a column: the board sorts by them, so two
+ *  cards sharing one have no defined order and can swap between loads. A drag
+ *  computes a midpoint from what the client last saw, so a stale tab or a
+ *  double drop can send a position another card already holds. When that
+ *  happens the column is renumbered at 1024 steps with the moved card in the
+ *  place the requested position pointed at. */
+async function placeInColumn(
+  projectId: string,
+  status: TaskStatus,
+  taskId: string,
+  requested: number,
+): Promise<number> {
+  const column = await prisma.task.findMany({
+    where: { projectId, status, id: { not: taskId } },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true, position: true },
+  });
+  if (!column.some((t) => t.position === requested)) return requested;
+
+  const insertAt = column.findIndex((t) => t.position > requested);
+  const ordered = [...column];
+  ordered.splice(insertAt === -1 ? ordered.length : insertAt, 0, { id: taskId, position: requested });
+  const positions = new Map(ordered.map((t, i) => [t.id, (i + 1) * 1024]));
+  await prisma.$transaction(
+    ordered.map((t) => prisma.task.update({ where: { id: t.id }, data: { position: positions.get(t.id)! } })),
+  );
+  return positions.get(taskId)!;
+}
+
 async function assertAssigneeIsMember(projectId: string, assigneeId: string | null | undefined) {
   if (!assigneeId) return;
   const membership = await prisma.projectMember.findUnique({
@@ -111,8 +141,10 @@ export async function updateTask(projectId: string, taskId: string, userId: stri
   // keep its old position and land at an arbitrary spot in the new column
   // (or tie with an existing card). Put it at the end of the column instead.
   const changingColumn = data.status !== undefined && data.status !== before.status;
-  const position = data.position
-    ?? (changingColumn ? await nextPosition(projectId, data.status as TaskStatus) : undefined);
+  const targetStatus = (data.status ?? before.status) as TaskStatus;
+  const position = data.position !== undefined
+    ? await placeInColumn(projectId, targetStatus, taskId, data.position)
+    : (changingColumn ? await nextPosition(projectId, targetStatus) : undefined);
 
   const task = await prisma.task.update({
     where: { id: taskId },
