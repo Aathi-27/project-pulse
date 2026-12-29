@@ -27,7 +27,10 @@ export async function listProjects(userId: string) {
         },
       },
     },
-    orderBy: { createdAt: 'asc' },
+    // Most recently touched project first: the list is a work surface, and an
+    // active project should not sit below one nobody has opened in weeks. The
+    // order used to follow when the user joined each project, which never moved.
+    orderBy: { project: { updatedAt: 'desc' } },
   });
   return memberships.map((m) => {
     const total = m.project.tasks.length;

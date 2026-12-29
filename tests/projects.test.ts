@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  listProjects, getProject, updateProject, addMember, removeMember,
+  createProject, listProjects, getProject, updateProject, addMember, removeMember,
 } from '@/lib/services/projects';
 import { createTask, listTasks, updateTask } from '@/lib/services/tasks';
 import { getUserOverview } from '@/lib/services/dashboard';
@@ -86,5 +86,22 @@ describe('project management', () => {
     expect(overview.completed).toBe(1);
     expect(overview.completionPct).toBe(33);
     expect(overview.overdue).toBe(1);
+  });
+
+  it('lists the most recently touched project first', async () => {
+    // The list is a work surface: the project someone just worked in belongs on
+    // top, not the one they happened to join first.
+    const older = await createProject(alice.id, { name: 'Older' });
+    const newer = await createProject(alice.id, { name: 'Newer' });
+    const order = async () =>
+      (await listProjects(alice.id)).map((p) => p.name).filter((n) => n.startsWith('Older') || n === 'Newer');
+
+    expect(await order()).toEqual(['Newer', 'Older']);
+
+    await updateProject(older.id, alice.id, { name: 'Older, edited' });
+    expect(await order()).toEqual(['Older, edited', 'Newer']);
+
+    await updateProject(newer.id, alice.id, { description: 'touched' });
+    expect(await order()).toEqual(['Newer', 'Older, edited']);
   });
 });
