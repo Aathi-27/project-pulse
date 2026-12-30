@@ -8,3 +8,14 @@
 export function affectsDashboard(event: string): boolean {
   return event.startsWith('task:') || event.startsWith('member:') || event === 'project:updated';
 }
+
+/** Whether a live event means the open project is gone or no longer ours, so
+ *  the page should leave instead of sitting on data it can no longer act on.
+ *  A deleted project used to leave every other member's board open, and every
+ *  action on it then failed with a 404 until they navigated away themselves. */
+export function shouldLeaveProject(event: string, payload: unknown, projectId: string): boolean {
+  const data = (payload ?? {}) as { id?: unknown; projectId?: unknown };
+  if (event === 'project:deleted') return data.id === projectId;
+  if (event === 'project:access-revoked') return data.projectId === projectId;
+  return false;
+}
