@@ -27,11 +27,16 @@ export const memberAddSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
 });
 
+/** A select with no choice sends an empty string, not null. Treating "" as an
+ *  assignee id made Prisma reject the write, so creating or editing a task with
+ *  the assignee cleared failed with a 500 instead of saving it unassigned. */
+const assigneeIdField = z.preprocess((v) => (v === '' ? null : v), z.string().nullable().optional());
+
 export const taskCreateSchema = z.object({
   title: z.string().trim().min(1, 'Task title is required.').max(200),
   description: z.string().trim().max(5000).optional().default(''),
   priority: z.enum(TASK_PRIORITIES).optional().default('MEDIUM'),
-  assigneeId: z.string().nullable().optional(),
+  assigneeId: assigneeIdField,
   dueDate: z.string().datetime({ offset: true }).nullable().optional(),
 });
 
@@ -40,7 +45,7 @@ export const taskUpdateSchema = z.object({
   description: z.string().trim().max(5000).optional(),
   status: z.enum(TASK_STATUSES).optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
-  assigneeId: z.string().nullable().optional(),
+  assigneeId: assigneeIdField,
   dueDate: z.string().datetime({ offset: true }).nullable().optional(),
   position: z.number().finite().optional(),
 });
