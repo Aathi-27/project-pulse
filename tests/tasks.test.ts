@@ -86,4 +86,17 @@ describe('task management', () => {
     const titles = tasks.filter((t) => t.status === 'TODO').map((t) => t.title);
     expect(titles).toEqual(['B', 'A']);
   });
+
+  it('treats an empty assignee id as unassigned instead of failing', async () => {
+    // A select with no choice posts ""; it used to reach Prisma as an id and
+    // made creating or editing the task fail with a server error.
+    const task = await createTask(project.id, alice.id, { title: 'No assignee', assigneeId: '' });
+    expect(task.assigneeId).toBeNull();
+
+    const assigned = await createTask(project.id, alice.id, { title: 'Assigned', assigneeId: alice.id });
+    expect(assigned.assigneeId).toBe(alice.id);
+
+    const cleared = await updateTask(project.id, assigned.id, alice.id, { assigneeId: '' });
+    expect(cleared.assigneeId).toBeNull();
+  });
 });
