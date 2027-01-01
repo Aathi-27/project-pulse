@@ -5,7 +5,18 @@ import { TASK_PRIORITIES, TASK_STATUSES } from './constants';
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required.').max(80),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+  password: z.string()
+    .min(8, 'Password must be at least 8 characters.')
+    // bcrypt only reads the first 72 bytes of a password, so anything past
+    // that is silently ignored: "…abc" and "…xyz" with the same first 72
+    // bytes were accepted as the same password at login. Reject the long
+    // ones at registration rather than store a hash that cannot tell them
+    // apart. Measured in bytes, not characters, so multi-byte text counts
+    // for what it really occupies.
+    .refine(
+      (value) => new TextEncoder().encode(value).length <= 72,
+      'Password must be at most 72 bytes (about 72 characters).',
+    ),
 });
 
 export const loginSchema = z.object({

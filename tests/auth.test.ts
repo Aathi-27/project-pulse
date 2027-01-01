@@ -18,6 +18,22 @@ describe('authentication', () => {
       .rejects.toMatchObject({ status: 409 });
   });
 
+  it('rejects a password longer than bcrypt can tell apart', async () => {
+    // bcrypt ignores everything past 72 bytes, so two long passwords sharing a
+    // prefix used to authenticate each other. Registration must refuse them.
+    const tooLong = `${'a'.repeat(72)}ONE`;
+    await expect(registerUser({ name: 'A', email: 'a@example.com', password: tooLong }))
+      .rejects.toThrow(/72 bytes/);
+
+    // Bytes, not characters: 25 emoji is 25 characters but 100 bytes.
+    await expect(registerUser({ name: 'B', email: 'b@example.com', password: '\u{1F600}'.repeat(25) }))
+      .rejects.toThrow(/72 bytes/);
+
+    // Exactly 72 bytes is still accepted.
+    const user = await registerUser({ name: 'C', email: 'c@example.com', password: 'a'.repeat(72) });
+    expect(user.email).toBe('c@example.com');
+  });
+
   it('rejects a short password at validation', async () => {
     await expect(registerUser({ name: 'A', email: 'a@example.com', password: 'short' })).rejects.toThrow();
   });
