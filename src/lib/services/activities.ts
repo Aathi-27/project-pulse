@@ -8,7 +8,14 @@ export async function recordActivity(
   detail: string,
   taskId: string | null,
 ) {
-  return prisma.activity.create({ data: { projectId, actorId, type, detail, taskId } });
+  const activity = await prisma.activity.create({ data: { projectId, actorId, type, detail, taskId } });
+  // The project list puts the most recently touched project first, but Prisma's
+  // @updatedAt only fires when the Project row itself changes: adding a task,
+  // moving a card or commenting left the project exactly where it was, so a
+  // busy project sank below one nobody had worked in. Every one of those writes
+  // records an activity, so touching here covers all of them at once.
+  await prisma.project.updateMany({ where: { id: projectId }, data: { updatedAt: new Date() } });
+  return activity;
 }
 
 export async function listActivities(projectId: string, userId: string, taskId?: string) {

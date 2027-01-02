@@ -37,6 +37,24 @@ describe('project management', () => {
     expect(activity.some((a) => a.type === 'MEMBER_REMOVED')).toBe(true);
   });
 
+  it('moves a project up the list when work happens in it', async () => {
+    // The list is ordered by "recently touched", and task work is the activity
+    // that means touched. It used to only move on a rename, because Prisma
+    // bumps updatedAt on the Project row alone.
+    const older = await createProject(alice.id, { name: 'Older', description: '' });
+    await new Promise((r) => setTimeout(r, 5));
+    const newer = await createProject(alice.id, { name: 'Newer', description: '' });
+
+    let order = (await listProjects(alice.id)).map((p) => p.id);
+    expect(order.indexOf(newer.id)).toBeLessThan(order.indexOf(older.id));
+
+    await new Promise((r) => setTimeout(r, 5));
+    await createTask(older.id, alice.id, { title: 'New work' });
+
+    order = (await listProjects(alice.id)).map((p) => p.id);
+    expect(order.indexOf(older.id)).toBeLessThan(order.indexOf(newer.id));
+  });
+
   it('refuses to remove the project owner', async () => {
     const { project: full } = await getProject(project.id, alice.id);
     const ownerMembership = full.members.find((m) => m.userId === alice.id)!;
